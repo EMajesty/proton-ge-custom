@@ -525,8 +525,8 @@ const XrCompositionLayerBaseHeader * const* wine_convert_XrCompositionLayerBaseH
                 break;
             }
             default:
-                WARN("Unsupported composition layer type: %d\n", in[i]->type);
-                out[i] = (XrCompositionLayerBaseHeader*)in[i];
+                ERR("Unhandled composition layer type %d, skipping layer\n", in[i]->type);
+                out[i] = NULL;
         }
     }
 
