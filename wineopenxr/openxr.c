@@ -307,6 +307,69 @@ XrSwapchainImageBaseHeader *wine_convert_XrSwapchainImageBaseHeader_array_win32_
     return (XrSwapchainImageBaseHeader*)out;
 }
 
+static void convert_xrcompositionlayerview_next_chain(struct conversion_context *ctx, const XrCompositionLayerProjectionView32 *in, XrCompositionLayerProjectionView *out)
+{
+    const XrBaseInStructure32 *in_ext;
+    void **next_ptr = (void **)&out->next;
+
+    *next_ptr = NULL;
+
+    for (in_ext = (const XrBaseInStructure32 *)(uintptr_t)in->next; in_ext; in_ext = (const XrBaseInStructure32 *)(uintptr_t)in_ext->next)
+    {
+        switch (in_ext->type)
+        {
+            case XR_TYPE_COMPOSITION_LAYER_DEPTH_INFO_KHR:
+            {
+                XrCompositionLayerDepthInfoKHR *out_ext;
+                const XrCompositionLayerDepthInfoKHR32 *in_depth = (const XrCompositionLayerDepthInfoKHR32 *)in_ext;
+
+                out_ext = conversion_context_alloc(ctx, sizeof(XrCompositionLayerDepthInfoKHR));
+                out_ext->type = in_depth->type;
+                out_ext->next = NULL;
+                out_ext->subImage.swapchain = in_depth->subImage.swapchain;
+                out_ext->subImage.imageRect = in_depth->subImage.imageRect;
+                out_ext->subImage.imageArrayIndex = in_depth->subImage.imageArrayIndex;
+                out_ext->minDepth = in_depth->minDepth;
+                out_ext->maxDepth = in_depth->maxDepth;
+                out_ext->nearZ = in_depth->nearZ;
+                out_ext->farZ = in_depth->farZ;
+
+                *next_ptr = out_ext;
+                next_ptr = (void **)&out_ext->next;
+                break;
+            }
+            case XR_TYPE_COMPOSITION_LAYER_SPACE_WARP_INFO_FB:
+            {
+                XrCompositionLayerSpaceWarpInfoFB *out_ext;
+                const XrCompositionLayerSpaceWarpInfoFB32 *in_warp = (const XrCompositionLayerSpaceWarpInfoFB32 *)in_ext;
+
+                out_ext = conversion_context_alloc(ctx, sizeof(XrCompositionLayerSpaceWarpInfoFB));
+                out_ext->type = in_warp->type;
+                out_ext->next = NULL;
+                out_ext->layerFlags = in_warp->layerFlags;
+                out_ext->motionVectorSubImage.swapchain = in_warp->motionVectorSubImage.swapchain;
+                out_ext->motionVectorSubImage.imageRect = in_warp->motionVectorSubImage.imageRect;
+                out_ext->motionVectorSubImage.imageArrayIndex = in_warp->motionVectorSubImage.imageArrayIndex;
+                out_ext->appSpaceDeltaPose = in_warp->appSpaceDeltaPose;
+                out_ext->depthSubImage.swapchain = in_warp->depthSubImage.swapchain;
+                out_ext->depthSubImage.imageRect = in_warp->depthSubImage.imageRect;
+                out_ext->depthSubImage.imageArrayIndex = in_warp->depthSubImage.imageArrayIndex;
+                out_ext->minDepth = in_warp->minDepth;
+                out_ext->maxDepth = in_warp->maxDepth;
+                out_ext->nearZ = in_warp->nearZ;
+                out_ext->farZ = in_warp->farZ;
+
+                *next_ptr = out_ext;
+                next_ptr = (void **)&out_ext->next;
+                break;
+            }
+            default:
+                WARN("Unknown projection view extension type: %d\n", in_ext->type);
+                break;
+        }
+    }
+}
+
 XrCompositionLayerProjectionView* convert_xrcompositionlayerviews(struct conversion_context *ctx, const XrCompositionLayerProjectionView32 *views, uint32_t count)
 {
     int i;
@@ -322,8 +385,10 @@ XrCompositionLayerProjectionView* convert_xrcompositionlayerviews(struct convers
         out[i].subImage.swapchain = views[i].subImage.swapchain;
         out[i].subImage.imageRect = views[i].subImage.imageRect;
         out[i].subImage.imageArrayIndex = views[i].subImage.imageArrayIndex;
+        if (views[i].next)
+            convert_xrcompositionlayerview_next_chain(ctx, &views[i], &out[i]);
     }
-    
+
     return out;
 }
 
@@ -354,8 +419,114 @@ const XrCompositionLayerBaseHeader * const* wine_convert_XrCompositionLayerBaseH
                 out[i] = (XrCompositionLayerBaseHeader*)layer;
                 break;
             }
+            case XR_TYPE_COMPOSITION_LAYER_QUAD:
+            {
+                XrCompositionLayerQuad* layer;
+                XrCompositionLayerQuad32* in_layer = (XrCompositionLayerQuad32*)in[i];
+
+                layer = conversion_context_alloc(ctx, sizeof(XrCompositionLayerQuad));
+                layer->type = in_layer->type;
+                layer->next = NULL;
+                layer->layerFlags = in_layer->layerFlags;
+                layer->space = in_layer->space;
+                layer->eyeVisibility = in_layer->eyeVisibility;
+                layer->subImage.swapchain = in_layer->subImage.swapchain;
+                layer->subImage.imageRect = in_layer->subImage.imageRect;
+                layer->subImage.imageArrayIndex = in_layer->subImage.imageArrayIndex;
+                layer->pose = in_layer->pose;
+                layer->size = in_layer->size;
+
+                out[i] = (XrCompositionLayerBaseHeader*)layer;
+                break;
+            }
+            case XR_TYPE_COMPOSITION_LAYER_CUBE_KHR:
+            {
+                XrCompositionLayerCubeKHR* layer;
+                XrCompositionLayerCubeKHR32* in_layer = (XrCompositionLayerCubeKHR32*)in[i];
+
+                layer = conversion_context_alloc(ctx, sizeof(XrCompositionLayerCubeKHR));
+                layer->type = in_layer->type;
+                layer->next = NULL;
+                layer->layerFlags = in_layer->layerFlags;
+                layer->space = in_layer->space;
+                layer->eyeVisibility = in_layer->eyeVisibility;
+                layer->swapchain = in_layer->swapchain;
+                layer->imageArrayIndex = in_layer->imageArrayIndex;
+                layer->orientation = in_layer->orientation;
+
+                out[i] = (XrCompositionLayerBaseHeader*)layer;
+                break;
+            }
+            case XR_TYPE_COMPOSITION_LAYER_CYLINDER_KHR:
+            {
+                XrCompositionLayerCylinderKHR* layer;
+                XrCompositionLayerCylinderKHR32* in_layer = (XrCompositionLayerCylinderKHR32*)in[i];
+
+                layer = conversion_context_alloc(ctx, sizeof(XrCompositionLayerCylinderKHR));
+                layer->type = in_layer->type;
+                layer->next = NULL;
+                layer->layerFlags = in_layer->layerFlags;
+                layer->space = in_layer->space;
+                layer->eyeVisibility = in_layer->eyeVisibility;
+                layer->subImage.swapchain = in_layer->subImage.swapchain;
+                layer->subImage.imageRect = in_layer->subImage.imageRect;
+                layer->subImage.imageArrayIndex = in_layer->subImage.imageArrayIndex;
+                layer->pose = in_layer->pose;
+                layer->radius = in_layer->radius;
+                layer->centralAngle = in_layer->centralAngle;
+                layer->aspectRatio = in_layer->aspectRatio;
+
+                out[i] = (XrCompositionLayerBaseHeader*)layer;
+                break;
+            }
+            case XR_TYPE_COMPOSITION_LAYER_EQUIRECT_KHR:
+            {
+                XrCompositionLayerEquirectKHR* layer;
+                XrCompositionLayerEquirectKHR32* in_layer = (XrCompositionLayerEquirectKHR32*)in[i];
+
+                layer = conversion_context_alloc(ctx, sizeof(XrCompositionLayerEquirectKHR));
+                layer->type = in_layer->type;
+                layer->next = NULL;
+                layer->layerFlags = in_layer->layerFlags;
+                layer->space = in_layer->space;
+                layer->eyeVisibility = in_layer->eyeVisibility;
+                layer->subImage.swapchain = in_layer->subImage.swapchain;
+                layer->subImage.imageRect = in_layer->subImage.imageRect;
+                layer->subImage.imageArrayIndex = in_layer->subImage.imageArrayIndex;
+                layer->pose = in_layer->pose;
+                layer->radius = in_layer->radius;
+                layer->scale = in_layer->scale;
+                layer->bias = in_layer->bias;
+
+                out[i] = (XrCompositionLayerBaseHeader*)layer;
+                break;
+            }
+            case XR_TYPE_COMPOSITION_LAYER_EQUIRECT2_KHR:
+            {
+                XrCompositionLayerEquirect2KHR* layer;
+                XrCompositionLayerEquirect2KHR32* in_layer = (XrCompositionLayerEquirect2KHR32*)in[i];
+
+                layer = conversion_context_alloc(ctx, sizeof(XrCompositionLayerEquirect2KHR));
+                layer->type = in_layer->type;
+                layer->next = NULL;
+                layer->layerFlags = in_layer->layerFlags;
+                layer->space = in_layer->space;
+                layer->eyeVisibility = in_layer->eyeVisibility;
+                layer->subImage.swapchain = in_layer->subImage.swapchain;
+                layer->subImage.imageRect = in_layer->subImage.imageRect;
+                layer->subImage.imageArrayIndex = in_layer->subImage.imageArrayIndex;
+                layer->pose = in_layer->pose;
+                layer->radius = in_layer->radius;
+                layer->centralHorizontalAngle = in_layer->centralHorizontalAngle;
+                layer->upperVerticalAngle = in_layer->upperVerticalAngle;
+                layer->lowerVerticalAngle = in_layer->lowerVerticalAngle;
+
+                out[i] = (XrCompositionLayerBaseHeader*)layer;
+                break;
+            }
             default:
-                assert(false && "Unsupported composition layer");
+                WARN("Unsupported composition layer type: %d\n", in[i]->type);
+                out[i] = (XrCompositionLayerBaseHeader*)in[i];
         }
     }
 
